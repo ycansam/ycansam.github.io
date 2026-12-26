@@ -1,0 +1,17 @@
+:root { --borde: #d5d5d5; --acento: #9b1c1c; }
+body { font-family: system-ui, sans-serif; max-width: 60rem; margin: auto; padding: 1rem; color: #1d1d1d; }
+.formulario { display: flex; flex-wrap: wrap; gap: 1rem; }
+.formulario__campo { font-size: 1.4rem; padding: .4rem; width: 8ch; border: 2px solid var(--borde); }
+.formulario__campo:focus-visible { outline: 3px solid var(--acento); }
+.tabla { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+.tabla td, .tabla th { border: 1px solid var(--borde); padding: .35rem .6rem; text-align: left; }
+.tabla-contenedor { overflow-x: auto; }
+.aviso { border-left: 4px solid var(--acento); padding-left: .8rem; }
+.puntuacion { font-size: 2rem; font-weight: 700; color: var(--acento); margin: .5rem 0; }
+.menu { display: flex; gap: 1rem; margin-bottom: 1rem; }
+.menu a, .tabla a { color: var(--acento); }
+.tabla__orden { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.tabla__orden:hover { color: var(--acento); }
+.tabla__orden:focus-visible { outline: 3px solid var(--acento); }
+
+.formula { background: #f4f4f4; padding: .6rem .8rem; overflow-x: auto; font-family: Cambria, Georgia, serif; font-size: 1.1rem; }
