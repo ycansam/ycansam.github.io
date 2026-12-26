@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Yeray Candel Sampedro">
+<meta name="copyright" content="© 2026 Yeray Candel Sampedro. Todos los derechos reservados.">
+<title>Ruleta europea · análisis estadístico</title>
+
+<style>
+/* ---------- Base ---------- */
+:root {
+  --bg: #0e0f12; --panel: #181a1f; --text: #f2f3f5; --muted: #a4a9b4; --line: #31343d;
+  --red: #c4202b; --black: #2b2d34; --black-line: #b8bcc6; --green: #0b7a43; --accent: #ffd54a; --gap: 0.75rem;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; padding: var(--gap); }
+h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; } h3 { font-size: 0.95rem; }
+.layout { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+.panel { display: grid; gap: var(--gap); align-content: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: var(--gap); min-width: 0; }
+.muted { color: var(--muted); font-size: 0.85rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.button, .input, .select { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.9rem; font: inherit; }
+.select option { background: var(--panel); }
+.input { width: 9rem; }
+.button { cursor: pointer; }
+.button:hover:not(:disabled) { background: var(--line); }
+.button:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip { display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; font-weight: 700; color: var(--text); }
+.red { background: var(--red); }
+.black { background: var(--black); border-color: var(--black-line); }
+.green { background: var(--green); }
+
+/* ---------- Tablero ---------- */
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.board .chip { grid-column: var(--lane); grid-row: calc(var(--street) + 1); min-height: 2.75rem; font-size: 1.1rem; cursor: pointer; }
+.board .chip:hover { filter: brightness(1.3); }
+.board .chip:active { transform: scale(0.95); }
+.board .zero { grid-column: 1 / -1; grid-row: 1; }
+.last { display: flex; align-items: center; gap: var(--gap); }
+.last .chip { width: 4.5rem; height: 4.5rem; font-size: 2rem; }
+.error { color: #ff8a8f; font-size: 0.9rem; min-height: 1.2em; }
+
+/* ---------- Historial ---------- */
+.history { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; list-style: none; }
+.history .chip { min-height: 2.25rem; }
+.history .empty { border-color: var(--line); }
+.history li:first-child { outline: 2px solid var(--accent); }
+
+/* ---------- Tarjetas y barras ---------- */
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.card { border-radius: 10px; padding: var(--gap); text-align: center; }
+.big { font-size: clamp(1rem, 1.8vw, 1.9rem); font-weight: 800; white-space: nowrap; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.meter { display: grid; gap: 0.25rem; margin-top: var(--gap); }
+.track { position: relative; height: 10px; background: var(--line); border-radius: 5px; }
+.track span { display: block; height: 100%; border-radius: 5px; }
+.track span.black { background: var(--black-line); border: 0; }
+.track i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--accent); }
+.stack { display: flex; height: 10px; min-width: 6rem; border-radius: 5px; overflow: hidden; background: var(--line); }
+.stack .black { background: var(--black-line); border: 0; }
+
+/* ---------- Tabla, tendencias y gráfico ---------- */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+tr.partial td { color: var(--muted); }
+.facts { display: grid; gap: 0.4rem; list-style: none; }
+.facts li { display: flex; justify-content: space-between; gap: var(--gap); border-bottom: 1px solid var(--line); padding-bottom: 0.3rem; }
+.facts strong { text-align: right; }
+.chart { width: 100%; height: auto; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.verdict { border-left: 4px solid var(--accent); padding-left: var(--gap); display: grid; gap: 0.25rem; }
+
+/* ---------- Compensación ---------- */
+.comps { display: grid; gap: var(--gap); }
+.comp { display: grid; gap: 0.5rem; border: 1px solid var(--line); border-radius: 10px; padding: var(--gap); }
+.comp__name { padding: 0.5rem; font-size: 1.3rem; }
+.comp__state { font-weight: 800; text-align: center; }
+.comp__state--deficit { color: #4ade80; }
+.comp__state--excess { color: #ff6b72; }
+.comp__state--balanced { color: var(--muted); }
+.comp__bar { position: relative; height: 12px; background: var(--line); border-radius: 6px; }
+.comp__bar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.comp__fill { position: absolute; top: 0; bottom: 0; }
+.comp__fill--deficit { background: #4ade80; }
+.comp__fill--excess { background: #ff6b72; }
+.comp__fill--balanced { background: var(--muted); }
+
+/* ---------- Simulador ---------- */
+.sim__form { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: end; }
+.sim__form label { display: grid; gap: 0.25rem; }
+.sim__form .input, .sim__form .select { width: 100%; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+
+/* ---------- Adaptación ---------- */
+@media (min-width: 800px) {
+  .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide { grid-column: 1 / -1; }
+  .comps { grid-template-columns: repeat(3, 1fr); }
+  .board { grid-template-columns: repeat(13, 1fr); }
+  .board .chip { grid-column: calc(var(--street) + 1); grid-row: calc(4 - var(--lane)); min-height: 3.5rem; }
+  .board .zero { grid-column: 1; grid-row: 1 / -1; }
+  .history { grid-template-columns: repeat(18, 1fr); }
+}
+@media (max-width: 799px) {
+  .stackable { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1200px) {
+  .layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main class="layout">
+  <h1 class="wide">Ruleta europea: análisis estadístico</h1>
+
+  <section class="panel wide">
+    <div id="board" class="board"></div>
+    <div class="row">
+      <div class="last" id="last"></div>
+      <form id="manual" class="actions">
+        <input id="manualInput" class="input" inputmode="numeric" autocomplete="off" placeholder="Número 0-36" aria-label="Introducir un número del 0 al 36">
+        <button class="button">Añadir</button>
+      </form>
+    </div>
+    <p id="error" class="error" aria-live="polite"></p>
+  </section>
+
+  <section class="panel wide">
+    <div class="row">
+      <h2>Historial <span id="counter"></span> <span class="muted">más reciente → más antigua</span></h2>
+      <div class="actions">
+        <button type="button" id="undo" class="button" title="Ctrl+Z">↶ Deshacer</button>
+        <button type="button" id="redo" class="button" title="Ctrl+Y">↷ Rehacer</button>
+        <button type="button" id="clear" class="button">Borrar todo</button>
+        <button type="button" id="export" class="button">Exportar CSV</button>
+        <button type="button" id="import" class="button">Importar</button>
+        <input type="file" id="file" accept=".csv,.txt" hidden>
+      </div>
+    </div>
+    <ol id="history" class="history"></ol>
+    <p id="notice" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section class="panel wide">
+    <h2>COMPENSACIÓN <span class="muted">últimas 36 tiradas · compensación = esperado − observado</span></h2>
+    <div id="compensation"></div>
+    <div class="columns stackable">
+      <div><h3>Resumen y rojo contra negro</h3><ul id="versus" class="facts"></ul></div>
+      <div><h3>Evolución tirada a tirada</h3><div id="timeline"></div></div>
+    </div>
+    <h3>Compensación por ventanas</h3>
+    <div class="scroll" id="compWindows"></div>
+    <p class="muted">Las desviaciones históricas no modifican las probabilidades reales de la siguiente tirada. Ningún color está obligado a compensar su déficit.</p>
+  </section>
+
+  <section class="panel"><h2>Colores</h2><div id="colors"></div></section>
+
+  <section class="panel">
+    <div class="row">
+      <h2>Frecuencia y probabilidad</h2>
+      <label class="muted">Últimas <select id="window" class="select"></select></label>
+    </div>
+    <div id="compare"></div>
+  </section>
+
+  <section class="panel"><h2>Desviación</h2><div id="deviation"></div></section>
+
+  <section class="panel wide">
+    <h2>Ventanas móviles</h2>
+    <p class="muted">Diferencias en puntos porcentuales (pp) respecto a la teórica.</p>
+    <div class="scroll" id="windows"></div>
+  </section>
+
+  <section class="panel"><h2>Tendencias</h2><ul id="trends" class="facts"></ul></section>
+
+  <section class="panel">
+    <h2>Evolución (ventana de 10)</h2>
+    <div id="chart"></div>
+  </section>
+
+  <section class="panel wide">
+    <h2>Simulador <span class="muted">apuesta al color en déficit en las últimas 36</span></h2>
+    <form id="sim" class="sim__form">
+      <label class="muted">Presupuesto (€)<input class="input" name="budget" type="number" min="1" step="1" value="500" required></label>
+      <label class="muted">Apuesta por tirada (€)<input class="input" name="stake" type="number" min="1" step="1" value="10" required></label>
+      <label class="muted">Apostar si Z ≤ −<input class="input" name="minZ" type="number" min="0" max="6" step="0.1" value="1.5" required></label>
+      <label class="muted">% al otro color (al azar)<input class="input" name="flip" type="number" min="0" max="100" step="1" value="20" required></label>
+      <label class="muted">Tiradas por sesión<input class="input" name="spins" type="number" min="1" max="10000" step="1" value="1000" required></label>
+      <label class="muted">Sesiones<select class="select" name="sessions">
+        <option value="10000">10.000</option>
+        <option value="100000" selected>100.000</option>
+        <option value="1000000">1.000.000</option>
+        <option value="10000000">10.000.000</option>
+      </select></label>
+      <button class="button" id="simRun">Simular</button>
+      <button type="button" class="button" id="simStop" disabled>Parar</button>
+    </form>
+    <progress id="simProgress" max="1" value="0"></progress>
+    <p id="simStatus" class="muted" aria-live="polite">Cada sesión termina al agotar las tiradas o al no poder cubrir la apuesta. 10.000.000 de sesiones tardan bastante más.</p>
+    <ul id="simResults" class="facts"></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Importante</h2>
+    <p>Cada giro es independiente. La frecuencia histórica describe lo que ya ha salido; la probabilidad de la siguiente tirada es siempre 48,65 % rojo, 48,65 % negro y 2,70 % verde.</p>
+  </section>
+
+  <footer class="wide muted">© 2026 Yeray Candel Sampedro. Todos los derechos reservados. Herramienta de estudio estadístico: no predice resultados ni recomienda apostar. El historial se guarda solo en tu navegador.</footer>
+</main>
+
+<script>
+/* ---------- Configuración ---------- */
+(function (ns) {
+  const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+  ns.config = {
+    MAX_HISTORY: 36,
+    MAX_UNDO: 500,
+    WINDOWS: [5, 10, 15, 20, 25, 30, 36],
+    TREND_WINDOW: 10,
+    SMALL_SAMPLE: 10,
+    BALANCE_Z: 1,
+    BAR_MAX_Z: 3,
+    COLORS: [
+      { id: 'red', name: 'Rojo', p: 18 / 37 },
+      { id: 'black', name: 'Negro', p: 18 / 37 },
+      { id: 'green', name: 'Verde', p: 1 / 37 },
+    ],
+    colorOf: (n) => (n === 0 ? 'green' : RED.has(n) ? 'red' : 'black'),
+    parsePocket(text) {
+      const value = text.trim();
+      return /^\d{1,2}$/.test(value) && Number(value) <= 36 ? Number(value) : null;
+    },
+  };
+})((globalThis.Ruleta ??= {}));
+</script>
+
+<script>
+/* ---------- Dominio: historial (tiradas de la más antigua a la más reciente) ---------- */
+(function (ns) {
+  class History {
+    constructor({ maxSize, maxUndo, initial = [] }) {
+      this.maxSize = maxSize;
+      this.maxUndo = maxUndo;
+      this.spins = initial.slice(-maxSize);
+      this.past = [];
+      this.future = [];
+    }
+    add(number) { this.#commit([...this.spins, number]); }
+    replace(spins) { this.#commit(spins); }
+    clear() { if (this.spins.length) this.#commit([]); }
+    undo() {
+      if (!this.past.length) return;
+      this.future.push(this.spins);
+      this.spins = this.past.pop();
+    }
+    redo() {
+      if (!this.future.length) return;
+      this.past.push(this.spins);
+      this.spins = this.future.pop();
+    }
+    get canUndo() { return this.past.length > 0; }
+    get canRedo() { return this.future.length > 0; }
+    #commit(next) {
+      this.past = [...this.past, this.spins].slice(-this.maxUndo);
+      this.future = [];
+      this.spins = next.slice(-this.maxSize);
+    }
+  }
+  ns.History = History;
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Dominio: estadística ---------- */
+(function (ns) {
+  const { config } = ns;
+  const { COLORS, colorOf } = config;
+
+  function windowStats(spins, size) {
+    const slice = spins.slice(-size);
+    const n = slice.length;
+    const colors = COLORS.map((color) => {
+      const count = slice.filter((s) => colorOf(s) === color.id).length;
+      const share = n ? count / n : null;
+      return { ...color, count, share, expected: n * color.p, diff: n ? (share - color.p) * 100 : null };
+    });
+    return { size, n, colors };
+  }
+
+  function trends(spins) {
+    const { n, colors } = windowStats(spins, config.MAX_HISTORY);
+    const list = spins.map(colorOf);
+    const extreme = (pick) => {
+      if (!n) return [];
+      const value = pick(...colors.map((c) => c.count));
+      return colors.filter((c) => c.count === value);
+    };
+    let current = null;
+    if (n) {
+      let length = 0;
+      while (length < n && list[n - 1 - length] === list[n - 1]) length += 1;
+      current = { color: list[n - 1], length };
+    }
+    const longest = (id) => {
+      let best = 0, run = 0;
+      for (const color of list) {
+        run = color === id ? run + 1 : 0;
+        best = Math.max(best, run);
+      }
+      return best;
+    };
+    const absence = Object.fromEntries(COLORS.map(({ id }) => {
+      const index = list.lastIndexOf(id);
+      return [id, index < 0 ? null : n - 1 - index];
+    }));
+    return { n, colors, most: extreme(Math.max), least: extreme(Math.min), current, maxRed: longest('red'), maxBlack: longest('black'), absence };
+  }
+
+  /** Probabilidad binomial de obtener `successes` o más. */
+  function atLeast(successes, trials, p) {
+    let term = (1 - p) ** trials;
+    let below = 0;
+    for (let k = 0; k < successes; k += 1) {
+      below += term;
+      term *= ((trials - k) / (k + 1)) * (p / (1 - p));
+    }
+    return Math.min(Math.max(1 - below, 0), 1);
+  }
+
+  /** Umbral descriptivo de una desviación típica, calculado con enteros. */
+  function deviation(spins) {
+    const { n, colors } = windowStats(spins, config.MAX_HISTORY);
+    const [red, black, green] = colors.map((c) => c.count);
+    const m = red + black;
+    const balanced = (red - black) ** 2 <= m;
+    const greenExcess = 37 * green > n && (37 * green - n) ** 2 > 36 * n;
+    return {
+      n,
+      redBlack: m ? {
+        leader: balanced ? null : red > black ? 'red' : 'black',
+        rarity: Math.min(1, 2 * atLeast(Math.max(red, black), m, 0.5)),
+      } : null,
+      green: n ? { excess: greenExcess, rarity: greenExcess ? atLeast(green, n, 1 / 37) : null } : null,
+    };
+  }
+
+  /** Porcentaje de rojo y negro en cada ventana completa. */
+  function rollingShares(spins, size) {
+    const points = [];
+    for (let end = size; end <= spins.length; end += 1) {
+      const [red, black] = windowStats(spins.slice(0, end), size).colors;
+      points.push({ red: red.share, black: black.share });
+    }
+    return points;
+  }
+
+  /** Compensación = esperado − observado (positivo: déficit). Z = (observado − esperado) / σ. */
+  function compensation(spins, size) {
+    const { n, colors } = windowStats(spins, size);
+    const items = colors.map((c) => {
+      const sigma = Math.sqrt(n * c.p * (1 - c.p));
+      const z = n ? (c.count - c.expected) / sigma : null;
+      const state = z === null || Math.abs(z) < config.BALANCE_Z ? 'balanced' : z < 0 ? 'deficit' : 'excess';
+      return { ...c, gap: c.expected - c.count, z, state };
+    });
+    return { size, n, items };
+  }
+
+  function redVersusBlack(spins) {
+    const { n, colors } = windowStats(spins, config.MAX_HISTORY);
+    const [red, black] = colors.map((c) => c.count);
+    const m = red + black;
+    return {
+      red,
+      black,
+      difference: red - black,
+      differencePoints: n ? ((red - black) / n) * 100 : null,
+      parityDeviation: m ? (red / m - 0.5) * 100 : null,
+    };
+  }
+
+  /** Compensación tras cada tirada del historial. */
+  function compensationTimeline(spins) {
+    return spins.map((_, i) => compensation(spins.slice(0, i + 1), config.MAX_HISTORY).items.map((c) => c.gap));
+  }
+
+  Object.assign(ns, { windowStats, trends, deviation, rollingShares, compensation, redVersusBlack, compensationTimeline });
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Adaptadores: localStorage y CSV ---------- */
+(function (ns) {
+  const KEY = 'ruleta.spins';
+  const { config } = ns;
+
+  ns.storage = {
+    load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(KEY));
+        return Array.isArray(data) ? data.filter((n) => Number.isInteger(n) && n >= 0 && n <= 36) : [];
+      } catch {
+        return [];
+      }
+    },
+    save(spins) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(spins));
+      } catch {
+        // Sin almacenamiento la página funciona, pero no recuerda.
+      }
+    },
+  };
+
+  ns.csv = {
+    serialize(spins) {
+      const rows = spins.map((n, i) => `${i + 1};${n};${config.COLORS.find((c) => c.id === config.colorOf(n)).name}`);
+      return '\uFEFF' + ['orden;numero;color', ...rows].join('\r\n');
+    },
+    /** Devuelve { spins, headerless } o null si el archivo no es válido. */
+    parse(text) {
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      if (!clean) return null;
+      const lines = clean.split(/\r?\n/).filter((line) => line.trim());
+      const headerless = !/[a-z]/i.test(lines[0]);
+      let entries;
+      if (headerless) {
+        entries = clean.split(/[;,\s]+/).filter(Boolean).map((value) => ({ value }));
+      } else {
+        const separator = lines[0].includes(';') ? ';' : ',';
+        const cells = (line) => line.split(separator).map((c) => c.trim().replace(/^"|"$/g, ''));
+        const header = cells(lines[0]).map((c) => c.toLowerCase());
+        const number = header.indexOf('numero');
+        const order = header.indexOf('orden');
+        if (number < 0) return null;
+        entries = lines.slice(1).map((line) => {
+          const row = cells(line);
+          return { value: row[number] ?? '', order: order < 0 ? null : row[order] ?? '' };
+        });
+        if (order >= 0) {
+          const orders = entries.map((e) => (/^\d+$/.test(e.order) ? Number(e.order) : null));
+          if (orders.includes(null) || new Set(orders).size !== orders.length) return null;
+          entries.sort((a, b) => a.order - b.order);
+        }
+      }
+      const spins = entries.map((e) => config.parsePocket(e.value));
+      return spins.length && !spins.includes(null) ? { spins, headerless } : null;
+    },
+  };
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Presentación ---------- */
+(function (ns) {
+  const { config } = ns;
+  const { COLORS, colorOf } = config;
+  const byId = (id) => document.getElementById(id);
+  const number = (value, options = {}) => value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, ...options });
+  const percent = (share) => (share === null ? '—' : `${number(share * 100)}\u00a0%`);
+  const points = (diff) => (diff === null ? '—' : `${number(diff, { signDisplay: 'exceptZero' })} pp`);
+  const nameOf = (id) => COLORS.find((c) => c.id === id).name;
+
+  const meter = (color, share, label) => `
+    <div class="meter">
+      <div class="row"><span>${color.name}</span><strong>${label}</strong></div>
+      <div class="track"><span class="${color.id}" style="width:${(share ?? 0) * 100}%"></span><i style="left:${color.p * 100}%"></i></div>
+    </div>`;
+  const stack = (colors) => `<div class="stack">${colors.map((c) => `<span class="${c.id}" style="width:${(c.share ?? 0) * 100}%"></span>`).join('')}</div>`;
+
+  function board(onPick) {
+    for (let n = 0; n <= 36; n += 1) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `chip ${colorOf(n)}${n === 0 ? ' zero' : ''}`;
+      button.textContent = n;
+      button.style.setProperty('--street', Math.ceil(n / 3));
+      button.style.setProperty('--lane', ((n - 1) % 3) + 1);
+      button.addEventListener('click', () => onPick(n));
+      byId('board').append(button);
+    }
+  }
+
+  function history(spins) {
+    const last = spins.at(-1);
+    byId('last').innerHTML = last === undefined
+      ? '<span class="muted">Pulsa un número para empezar.</span>'
+      : `<span class="chip ${colorOf(last)}">${last}</span><div><div class="muted">Último número</div><strong>${nameOf(colorOf(last))}</strong></div>`;
+    const recent = [...spins].reverse();
+    byId('history').innerHTML = Array.from({ length: config.MAX_HISTORY }, (_, i) =>
+      recent[i] === undefined ? '<li class="chip empty"></li>' : `<li class="chip ${colorOf(recent[i])}">${recent[i]}</li>`).join('');
+    byId('counter').textContent = `${spins.length}/${config.MAX_HISTORY}`;
+  }
+
+  const signed = (value, digits = 2) => (value === null ? '—' : number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: 'exceptZero' }));
+  const STATES = { deficit: 'Déficit', excess: 'Exceso', balanced: 'Equilibrio aproximado' };
+  const gapColor = { red: 'var(--red)', black: 'var(--black-line)', green: 'var(--green)' };
+
+  function compensationCard(c) {
+    const reach = c.z === null ? 0 : Math.min(Math.abs(c.z) / config.BAR_MAX_Z, 1) * 50;
+    const left = c.z < 0 ? 50 - reach : 50;
+    const rows = [
+      ['Probabilidad teórica', `${number(c.p * 100, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}\u00a0%`],
+      ['Esperado', number(c.expected)],
+      ['Observado', c.count],
+      ['Compensación', signed(c.gap)],
+      ['Índice Z', signed(c.z)],
+    ];
+    return `
+      <div class="comp">
+        <h3 class="chip ${c.id} comp__name">${c.name.toUpperCase()}</h3>
+        <ul class="facts">${rows.map(([label, value]) => `<li><span>${label}</span><strong>${value}</strong></li>`).join('')}</ul>
+        <div class="comp__state comp__state--${c.state}">${STATES[c.state]}</div>
+        <div class="comp__bar" title="Índice Z entre -${config.BAR_MAX_Z} y +${config.BAR_MAX_Z}">
+          <span class="comp__fill comp__fill--${c.state}" style="left:${left}%;width:${reach}%"></span>
+        </div>
+      </div>`;
+  }
+
+  function summary(spins, items, n) {
+    const versus = ns.redVersusBlack(spins);
+    const top = (sign) => {
+      const value = Math.max(...items.map((c) => sign * c.gap));
+      if (!n || value < 0.005) return '—';
+      return `${items.filter((c) => Math.abs(sign * c.gap - value) < 1e-9).map((c) => c.name).join(' y ')}: ${number(value)} tiradas`;
+    };
+    const lagging = !versus.difference ? 'Ninguno' : versus.difference > 0 ? 'Negro' : 'Rojo';
+    const rows = [
+      ['Color con mayor exceso', top(-1)],
+      ['Color con mayor déficit', top(1)],
+      ['Rojos / negros', `${versus.red} / ${versus.black}`],
+      ['Desequilibrio acumulado (rojos − negros)', signed(versus.difference, 0)],
+      ['Diferencia porcentual sobre el total', `${signed(versus.differencePoints)} pp`],
+      ['Rojo frente a la igualdad (50 %)', `${signed(versus.parityDeviation)} pp`],
+      ['Con más déficit entre rojo y negro', n ? lagging : '—'],
+    ];
+    byId('versus').innerHTML = rows.map(([label, value]) => `<li><span>${label}</span><strong>${value}</strong></li>`).join('');
+  }
+
+  function timeline(spins) {
+    const data = ns.compensationTimeline(spins);
+    if (!data.length) {
+      byId('timeline').innerHTML = '<p class="muted">Sin tiradas todavía.</p>';
+      return;
+    }
+    const max = Math.max(1, ...data.flat().map(Math.abs));
+    const x = (i) => 40 + (data.length === 1 ? 0 : (i * 350) / (data.length - 1));
+    const y = (gap) => 100 - (gap / max) * 90;
+    const series = COLORS.map((c, k) => `
+      <polyline fill="none" stroke="${gapColor[c.id]}" stroke-width="2.5" points="${data.map((d, i) => `${x(i)},${y(d[k])}`).join(' ')}"/>
+      <circle cx="${x(data.length - 1)}" cy="${y(data.at(-1)[k])}" r="3.5" fill="${gapColor[c.id]}"/>`).join('');
+    byId('timeline').innerHTML = `
+      <svg class="chart" viewBox="0 0 400 200" role="img" aria-label="Evolución de la compensación de cada color">
+        ${[max, 0, -max].map((v) => `<text x="0" y="${y(v) + 4}">${number(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</text><line x1="40" x2="390" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join('')}
+        ${series}
+      </svg>
+      <p class="muted">Líneas roja, gris (negro) y verde. Por encima de 0 es déficit; por debajo, exceso.</p>`;
+  }
+
+  function compensationWindows(spins) {
+    const rows = config.WINDOWS.map((size) => {
+      const { n, items } = ns.compensation(spins, size);
+      const cells = items.map((c) => `<td>${n ? signed(c.gap) : '—'}</td><td>${signed(c.z)}</td>`).join('');
+      return `<tr class="${n < size ? 'partial' : ''}"><td>Últimas ${size}${n < size ? ` (${n} de ${size})` : ''}</td>${cells}</tr>`;
+    });
+    const head = COLORS.map((c) => `<th>${c.name}</th><th>Z</th>`).join('');
+    byId('compWindows').innerHTML = `<table><thead><tr><th>Ventana</th>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  function compensation(spins) {
+    const { n, items } = ns.compensation(spins, config.MAX_HISTORY);
+    byId('compensation').innerHTML = `<div class="comps">${items.map(compensationCard).join('')}</div>`;
+    summary(spins, items, n);
+    timeline(spins);
+    compensationWindows(spins);
+  }
+
+  function colors(spins) {
+    const { n, colors: list } = ns.windowStats(spins, config.MAX_HISTORY);
+    const [red, black] = list;
+    const m = red.count + black.count;
+    byId('colors').innerHTML = `
+      <div class="cards">${list.map((c) => `
+        <div class="card ${c.id}"><h3>${c.name}</h3><div class="big">${percent(c.share)}</div><div>${c.count} de ${n}</div></div>`).join('')}
+      </div>
+      <ul class="facts" style="margin-top:var(--gap)">
+        <li><span>No verdes (teórico ${percent(36 / 37)})</span><strong>${n ? percent(m / n) : '—'}</strong></li>
+        <li><span>Rojos − negros</span><strong>${n ? number(red.count - black.count, { minimumFractionDigits: 0, signDisplay: 'exceptZero' }) : '—'}</strong></li>
+        <li><span>Rojo entre rojo y negro (50 %)</span><strong>${m ? percent(red.count / m) : '—'}</strong></li>
+      </ul>`;
+  }
+
+  function compare(spins, size) {
+    const stats = ns.windowStats(spins, size);
+    byId('compare').innerHTML = `
+      <div class="columns">
+        <div><h3>A) Frecuencia histórica</h3><p class="muted">${stats.n} de ${size} tiradas</p>
+          ${stats.colors.map((c) => meter(c, c.share, percent(c.share))).join('')}</div>
+        <div><h3>B) Probabilidad teórica</h3><p class="muted">Siguiente tirada</p>
+          ${stats.colors.map((c) => meter(c, c.p, percent(c.p))).join('')}</div>
+      </div>
+      <ul class="facts" style="margin-top:var(--gap)">${stats.colors.map((c) =>
+        `<li><span>Desviación ${c.name.toLowerCase()} (esperadas ${number(c.expected)})</span><strong>${points(c.diff)}</strong></li>`).join('')}</ul>`;
+  }
+
+  function windows(spins) {
+    const rows = config.WINDOWS.map((size) => {
+      const stats = ns.windowStats(spins, size);
+      const cells = stats.colors.map((c) => `<td>${c.count}</td><td>${percent(c.share)}</td><td>${points(c.diff)}</td>`).join('');
+      return `<tr class="${stats.n < size ? 'partial' : ''}"><td>Últimas ${size}${stats.n < size ? ` (${stats.n} de ${size})` : ''}</td>${cells}<td>${stack(stats.colors)}</td></tr>`;
+    });
+    const head = COLORS.map((c) => `<th>${c.name}</th><th>%</th><th>Dif.</th>`).join('');
+    byId('windows').innerHTML = `<table><thead><tr><th>Ventana</th>${head}<th>Reparto</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+
+  function trends(spins) {
+    const t = ns.trends(spins);
+    const streak = (length) => (length === config.MAX_HISTORY ? `${length} o más` : String(length));
+    const list = (items) => (!items.length ? '—' : items.length === COLORS.length ? 'Empate' : items.map((c) => c.name).join(' y '));
+    const absent = (id) => (!t.n ? '—' : t.absence[id] === null ? `No ha salido en las ${t.n} guardadas` : String(t.absence[id]));
+    const rows = [
+      ['Color que más ha salido', list(t.most)],
+      ['Color que menos ha salido', list(t.least) + (t.least.length === 1 && t.least[0].id === 'green' ? ' (esperable: 1 de 37 casillas)' : '')],
+      ['Racha actual', t.current ? `${streak(t.current.length)} × ${nameOf(t.current.color)}` : '—'],
+      ['Racha máxima de rojo', streak(t.maxRed)],
+      ['Racha máxima de negro', streak(t.maxBlack)],
+      ['Apariciones del verde', String(t.colors[2].count)],
+      ...COLORS.map((c) => [`Tiradas sin salir ${c.name.toLowerCase()}`, absent(c.id)]),
+    ];
+    byId('trends').innerHTML = rows.map(([label, value]) => `<li><span>${label}</span><strong>${value}</strong></li>`).join('')
+      + `<li style="display:block;border:0">${t.colors.map((c) => meter(c, c.share, percent(c.share))).join('')}</li>`;
+  }
+
+  function deviation(spins) {
+    const d = ns.deviation(spins);
+    const verdict = (title, rarity, limit) => `
+      <div class="verdict">
+        <strong>${title}</strong>
+        ${rarity === null ? '' : `<span class="muted">Un resultado así pasa por azar el ${percent(rarity)} de las veces: ${rarity <= limit ? 'poco habitual por azar' : 'compatible con el azar'}.</span>`}
+      </div>`;
+    const redBlack = !d.redBlack ? verdict('Rojo y negro: sin datos', null)
+      : verdict(d.redBlack.leader ? `Mayor presencia de ${nameOf(d.redBlack.leader).toLowerCase()}` : 'Equilibrio aproximado entre rojo y negro', d.redBlack.rarity, 0.05);
+    const green = !d.green ? verdict('Verde: sin datos', null)
+      : verdict(d.green.excess ? 'Mayor presencia de verde' : 'Verde sin exceso', d.green.rarity, 0.025);
+    byId('deviation').innerHTML = `<div class="panel" style="padding:0;border:0">${redBlack}${green}
+      ${d.n < config.SMALL_SAMPLE ? '<p class="muted">Muestra pequeña.</p>' : ''}
+      <p class="muted">Describe lo ocurrido; no cambia la probabilidad de la siguiente tirada.</p></div>`;
+  }
+
+  function chart(spins) {
+    const size = config.TREND_WINDOW;
+    const data = ns.rollingShares(spins, size);
+    if (!data.length) {
+      byId('chart').innerHTML = `<p class="muted">Faltan ${size - spins.length} tiradas.</p>`;
+      return;
+    }
+    const x = (i) => 40 + (data.length === 1 ? 0 : (i * 350) / (data.length - 1));
+    const y = (share) => 190 - share * 180;
+    const series = (id, stroke) => `
+      <polyline fill="none" stroke="${stroke}" stroke-width="2.5" points="${data.map((d, i) => `${x(i)},${y(d[id])}`).join(' ')}"/>
+      ${data.map((d, i) => `<circle cx="${x(i)}" cy="${y(d[id])}" r="2.5" fill="${stroke}"/>`).join('')}`;
+    byId('chart').innerHTML = `
+      <svg class="chart" viewBox="0 0 400 200" role="img" aria-label="Porcentaje de rojo y negro en las últimas ${size} tiradas">
+        ${[0, 0.5, 1].map((v) => `<text x="0" y="${y(v) + 4}">${v * 100} %</text><line x1="40" x2="390" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join('')}
+        <line x1="40" x2="390" y1="${y(18 / 37)}" y2="${y(18 / 37)}" stroke="var(--accent)" stroke-dasharray="4 4"/>
+        ${series('red', 'var(--red)')}${series('black', 'var(--black-line)')}
+      </svg>
+      <p class="muted">Rojo: línea roja · Negro: línea gris · Teórico 48,65 %: línea discontinua.</p>`;
+  }
+
+  ns.ui = {
+    board,
+    render(spins, size) {
+      history(spins);
+      compensation(spins);
+      colors(spins);
+      compare(spins, size);
+      windows(spins);
+      trends(spins);
+      deviation(spins);
+      chart(spins);
+    },
+  };
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Arranque y eventos ---------- */
+(function (ns) {
+  const byId = (id) => document.getElementById(id);
+  const { config, storage, csv, ui } = ns;
+  const history = new ns.History({ maxSize: config.MAX_HISTORY, maxUndo: config.MAX_UNDO, initial: storage.load() });
+  const select = byId('window');
+  select.innerHTML = config.WINDOWS.map((n) => `<option>${n}</option>`).join('');
+  select.value = String(config.MAX_HISTORY);
+
+  function render() {
+    ui.render(history.spins, Number(select.value));
+    byId('undo').disabled = !history.canUndo;
+    byId('redo').disabled = !history.canRedo;
+    byId('clear').disabled = byId('export').disabled = !history.spins.length;
+  }
+
+  function apply(change, notice = '') {
+    change();
+    storage.save(history.spins);
+    byId('error').textContent = '';
+    byId('notice').textContent = notice;
+    render();
+  }
+
+  ui.board((n) => apply(() => history.add(n)));
+  select.addEventListener('change', render);
+  byId('undo').addEventListener('click', () => apply(() => history.undo()));
+  byId('redo').addEventListener('click', () => apply(() => history.redo()));
+  byId('clear').addEventListener('click', () => {
+    if (confirm('¿Borrar todo el historial?')) apply(() => history.clear());
+  });
+
+  byId('manual').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = byId('manualInput');
+    const n = config.parsePocket(input.value);
+    if (n === null) {
+      byId('error').textContent = 'Escribe un número entero del 0 al 36.';
+      return;
+    }
+    input.value = '';
+    apply(() => history.add(n));
+  });
+
+  byId('export').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv.serialize(history.spins)], { type: 'text/csv;charset=utf-8' }));
+    link.download = 'historial-ruleta.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
+  byId('import').addEventListener('click', () => byId('file').click());
+  byId('file').addEventListener('change', async (event) => {
+    const [file] = event.target.files;
+    if (!file) return;
+    const result = csv.parse(await file.text());
+    event.target.value = '';
+    if (!result) {
+      byId('notice').textContent = 'No se ha importado: el archivo no es un historial válido.';
+      return;
+    }
+    const kept = Math.min(result.spins.length, config.MAX_HISTORY);
+    const order = result.headerless ? ' Sin cabecera: se ha leído de la más antigua a la más reciente.' : '';
+    apply(() => history.replace(result.spins), `Importadas ${kept} tiradas.${order}`);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((!event.ctrlKey && !event.metaKey) || event.target.matches('input, select, textarea')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) apply(() => history.undo());
+    else if (key === 'y' || key === 'z') apply(() => history.redo());
+    else return;
+    event.preventDefault();
+  });
+
+  render();
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Simulador: cálculo puro, se ejecuta dentro de un Worker ---------- */
+(function (ns) {
+  /** Simula `sessions` sesiones independientes. No depende de nada externo: se serializa al Worker. */
+  function simulate({ sessions, spins, budget, stake, minZ, flip, colors }) {
+    const WINDOW = 36, SIDE = WINDOW + 1, P = 18 / 37;
+    // Color a apostar (0 rojo, 1 negro, -1 nada) para cada (tamaño, rojos, negros).
+    const table = new Int8Array(SIDE ** 3).fill(-1);
+    for (let size = 1; size <= WINDOW; size += 1) {
+      for (let red = 0; red <= size; red += 1) {
+        for (let black = 0; red + black <= size; black += 1) {
+          if (red === black) continue;
+          const z = (Math.min(red, black) - size * P) / Math.sqrt(size * P * (1 - P));
+          if (z < 0 && z <= -minZ) table[(size * SIDE + red) * SIDE + black] = red < black ? 0 : 1;
+        }
+      }
+    }
+    const totals = { sessions, bets: 0, wins: 0, money: 0, ahead: 0, bust: 0, spins: 0 };
+    const ring = new Uint8Array(WINDOW);
+    const counts = [0, 0, 0];
+    for (let s = 0; s < sessions; s += 1) {
+      let money = budget, size = 0, next = 0;
+      counts[0] = counts[1] = counts[2] = 0;
+      for (let t = 0; t < spins && money >= stake; t += 1) {
+        let bet = table[(size * SIDE + counts[0]) * SIDE + counts[1]];
+        const color = colors[(Math.random() * 37) | 0];
+        if (bet >= 0) {
+          if (flip && Math.random() < flip) bet ^= 1;
+          totals.bets += 1;
+          if (color === bet) { money += stake; totals.wins += 1; } else money -= stake;
+        }
+        if (size === WINDOW) counts[ring[next]] -= 1;
+        else size += 1;
+        ring[next] = color;
+        counts[color] += 1;
+        next = next + 1 === WINDOW ? 0 : next + 1;
+        totals.spins += 1;
+      }
+      totals.money += money;
+      if (money > budget) totals.ahead += 1;
+      if (money < stake) totals.bust += 1;
+    }
+    return totals;
+  }
+  ns.simulate = simulate;
+})(globalThis.Ruleta);
+</script>
+
+<script>
+/* ---------- Simulador: reparto entre Workers y presentación ---------- */
+(function (ns) {
+  const byId = (id) => document.getElementById(id);
+  const form = byId('sim');
+  const INDEX = { red: 0, black: 1, green: 2 };
+  const colors = Array.from({ length: 37 }, (_, n) => INDEX[ns.config.colorOf(n)]);
+  const format = (value, digits = 2) => value.toLocaleString('es-ES', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const share = (part, whole) => (whole ? `${format((100 * part) / whole)}\u00a0%` : '—');
+  let workers = [];
+
+  function finish(message) {
+    workers.forEach((w) => w.terminate());
+    workers = [];
+    byId('simRun').disabled = false;
+    byId('simStop').disabled = true;
+    byId('simStatus').textContent = message;
+  }
+
+  function show(t, budget) {
+    const average = t.money / t.sessions;
+    const rows = [
+      ['Sesiones simuladas', format(t.sessions, 0)],
+      ['Apuestas por sesión', format(t.bets / t.sessions)],
+      ['Tiradas con apuesta', share(t.bets, t.spins)],
+      ['Apuestas ganadas (teórico 48,65 %)', share(t.wins, t.bets)],
+      ['Dinero final medio', `${format(average)} €`],
+      ['Ganancia o pérdida media', `${format(average - budget)} €`],
+      ['Sesiones que acaban ganando', share(t.ahead, t.sessions)],
+      ['Sesiones arruinadas', share(t.bust, t.sessions)],
+    ];
+    byId('simResults').innerHTML = rows.map(([label, value]) => `<li><span>${label}</span><strong>${value}</strong></li>`).join('');
+  }
+
+  function start(params) {
+    // El Worker se crea desde el texto de la función para que la página siga siendo un solo archivo.
+    const source = `const simulate = ${ns.simulate};
+      onmessage = ({ data }) => postMessage(simulate(data));`;
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    const count = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 16));
+    const batch = Math.max(100, Math.floor(params.sessions / 200));
+    const total = {};
+    let pending = params.sessions;
+    let done = 0;
+
+    const feed = (worker) => {
+      const sessions = Math.min(batch, pending);
+      pending -= sessions;
+      if (sessions) worker.postMessage({ ...params, sessions, colors });
+    };
+
+    byId('simRun').disabled = true;
+    byId('simStop').disabled = false;
+    byId('simResults').innerHTML = '';
+    byId('simProgress').value = 0;
+    byId('simStatus').textContent = 'Simulando…';
+    workers = Array.from({ length: count }, () => {
+      const worker = new Worker(url);
+      worker.onmessage = ({ data }) => {
+        for (const [key, value] of Object.entries(data)) total[key] = (total[key] ?? 0) + value;
+        done += data.sessions;
+        byId('simProgress').value = done / params.sessions;
+        show(total, params.budget);
+        if (done === params.sessions) finish('Simulación terminada.');
+        else feed(worker);
+      };
+      worker.onerror = () => finish('No se ha podido ejecutar la simulación en este navegador.');
+      return worker;
+    });
+    URL.revokeObjectURL(url);
+    workers.forEach(feed);
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)]));
+    if (data.stake > data.budget) {
+      byId('simStatus').textContent = 'La apuesta no puede ser mayor que el presupuesto.';
+      return;
+    }
+    start({ ...data, flip: data.flip / 100 });
+  });
+  byId('simStop').addEventListener('click', () => finish('Simulación parada: los resultados son parciales.'));
+})(globalThis.Ruleta);
+</script>
+</body>
+</html>
