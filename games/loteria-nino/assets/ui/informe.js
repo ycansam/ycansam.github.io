@@ -78,5 +78,6 @@ function informe(datos) {
     seccion('3. Cifras individuales', apartadoCifras(perfil, historico)),
     seccion('4. Comparación con el histórico', apartadoHistorico(numero, perfil, historico, veces, ultimoAnio)),
     seccion('5. Frecuencias y contrastes', apartadoContrastes(datos)),
+    ...APARTADOS_PROPIOS.map((a) => seccion(a.titulo, a.pintar(datos))),
   ].join('');
 }

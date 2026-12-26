@@ -16,3 +16,25 @@ const PREMIOS = [
 // Bombos múltiples: cada premio se extrae por separado. 1º y 2º con aproximaciones,
 // 3º solo, y dos terminaciones distintas de 4 cifras.
 const probAlgunPremio = (M) => 1 - (1 - 3 / M) ** 2 * (1 - 1 / M) * (1 - 2 / 10000);
+
+// Probabilidad, por décimo y sorteo, de cada premio por terminación (M = 100.000).
+const PREMIOS_TERMINACION = [
+  ['Extracciones de 4 cifras', 1 - (1 - 1 / 10000) ** 2, 350],
+  ['Extracciones de 3 cifras', 1 - 0.999 ** 14, 100],
+  ['Extracciones de 2 cifras', 1 - 0.99 ** 5, 40],
+  ['Dos últimas cifras del 1º', 999 / 100000, 100],
+  ['Tres últimas cifras del 1º', 99 / 100000, 100],
+  ['Tres últimas cifras del 2º', 99 / 100000, 100],
+  ['Centena del 1º', 99 / 100000, 100],
+  ['Centena del 2º', 99 / 100000, 100],
+  ['Centena del 3º', 99 / 100000, 100],
+  ['Reintegro (tres cifras distintas)', 0.3, 20],
+];
+// Aproximada: supone independencia entre categorías.
+const probCobrarAlgo = () => 1 - 0.7 * 0.999 ** 2 * 0.99801 * 0.99 ** 5 * 0.999 ** 14 * 0.9999 ** 2;
+
+const APARTADOS_PROPIOS = [
+  { titulo: '6. Terminaciones', pintar: (d) => apartadoTerminaciones(d) },
+  { titulo: '7. Repeticiones y consecutividad', pintar: () => apartadoRepeticiones() },
+  { titulo: '8. Cifras en las extracciones', pintar: () => apartadoExtracciones() },
+];

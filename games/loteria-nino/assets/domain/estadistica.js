@@ -28,6 +28,14 @@ function gammaQ(a, x) {
   return factor * h;
 }
 
+// Con muchos grados de libertad gammaQ no converge: aproximación de Wilson-Hilferty.
+function colaJiCuadrado(x, gl) {
+  if (gl <= 2000) return gammaQ(gl / 2, x / 2);
+  const z = (Math.cbrt(x / gl) - (1 - 2 / (9 * gl))) / Math.sqrt(2 / (9 * gl));
+  const cola = gammaQ(0.5, (z * z) / 2) / 2;
+  return z > 0 ? cola : 1 - cola;
+}
+
 function jiCuadrado(observados, probabilidades) {
   const n = observados.reduce((a, b) => a + b, 0);
   const estadistico = observados.reduce((s, o, i) => {
@@ -35,7 +43,7 @@ function jiCuadrado(observados, probabilidades) {
     return s + (o - esperado) ** 2 / esperado;
   }, 0);
   const gl = observados.length - 1;
-  return { n, gl, estadistico, p: gammaQ(gl / 2, estadistico / 2) };
+  return { n, gl, estadistico, p: colaJiCuadrado(estadistico, gl) };
 }
 
 // Posición de un valor en un array ordenado; los empates cuentan la mitad.

@@ -1,0 +1,6 @@
+.pagina-simulador { max-width: 80rem; }
+.simulador__indice { flex-wrap: wrap; }
+.simulador__seccion { border-top: 1px solid var(--borde); margin-top: 1.5rem; }
+.simulador__progreso { width: 100%; height: 1rem; accent-color: var(--acento); }
+.simulador__grafico { width: 100%; height: auto; border: 1px solid var(--borde); margin: .5rem 0; }
+.simulador__nota { color: #555; }

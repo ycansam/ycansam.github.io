@@ -10,7 +10,7 @@
 </head>
 <body>
   <h1>Análisis de un número de la Lotería del Niño</h1>
-  <nav class="menu"><a href="index.html">Analizar un número</a> <a href="historico.html">Histórico analizado</a> <a href="explicacion.html">Cómo se calcula</a></nav>
+  <nav class="menu"><a href="index.html">Analizar un número</a> <a href="historico.html">Histórico analizado</a> <a href="explicacion.html">Cómo se calcula</a> <a href="simulador.html">Simulador</a></nav>
   <p class="aviso">Todos los números tienen la misma probabilidad en cada sorteo. Este informe describe el número; no predice.</p>
   <div class="formulario">
     <label>Número <input class="formulario__campo" id="numero" inputmode="numeric" maxlength="5"></label>
@@ -19,6 +19,11 @@
   <p id="base"></p>
   <p id="error" hidden>Escribe exactamente 5 cifras.</p>
   <main id="resultado"></main>
+  <details>
+    <summary>Comparar varios números</summary>
+    <div class="formulario"><label>Números separados por espacios <input id="varios"></label></div>
+    <div id="comparativa"></div>
+  </details>
   <details>
     <summary>Añadir sorteos nuevos</summary>
     <div class="formulario">
@@ -41,10 +46,13 @@
   <script src="assets/domain/frecuencias.js"></script>
   <script src="assets/domain/indice.js"></script>
   <script src="assets/domain/analisis.js"></script>
+  <script src="assets/domain/terminaciones.js"></script>
   <script src="assets/ui/formato.js"></script>
   <script src="assets/ui/etiquetas.js"></script>
   <script src="assets/ui/informe.js"></script>
+  <script src="assets/ui/nino/apartados.js"></script>
   <script src="assets/ui/app.js"></script>
+  <script src="assets/ui/nino/comparar.js"></script>
   <footer><p>© 2026 Yeray Candel Sampedro · Página no oficial, sin relación con Loterías y Apuestas del Estado · <a href="aviso-legal.html">Aviso legal</a></p></footer>
 </body>
 </html>

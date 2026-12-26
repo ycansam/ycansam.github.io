@@ -5,6 +5,7 @@ const CLAVE_SORTEOS = 'loteria.sorteos';
 const TERMINACIONES = []; // [año, cifras finales]; Navidad no tiene extracciones
 const NOTA_ANTERIORES = 'Los anteriores salieron de bombos más pequeños.';
 const UNIFORME_DESDE = 2011; // primer sorteo con TOTAL_NUMEROS en el bombo
+const APARTADOS_PROPIOS = []; // apartados extra del informe
 const PREMIOS = [
   { nombre: '1º (el Gordo)', numeros: 1, euros: 400000 },
   { nombre: '2º', numeros: 1, euros: 125000 },
