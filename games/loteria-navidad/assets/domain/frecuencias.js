@@ -20,13 +20,20 @@ function contrastar(historico) {
   const binomial = [1, 5, 10, 10, 5, 1].map((x) => x / 32);
   const rasgo = (nombre) => historico.rasgos[RASGOS.findIndex(([n]) => n === nombre)];
   const reparto = (nombre) => [0, 1, 2, 3, 4, 5].map((k) => rasgo(nombre).get(k) ?? 0);
+  // Con pocos premios se juntan 0-1 y 4-5 para que ninguna casilla espere menos de 5.
+  const binomialValido = (nombre) => {
+    const observados = reparto(nombre);
+    if (historico.n / 32 >= 5) return jiCuadrado(observados, binomial);
+    const agrupar = ([a, b, c, d, e, f]) => [a + b, c, d, e + f];
+    return jiCuadrado(agrupar(observados), agrupar(binomial));
+  };
   const patron = (nombre) => rasgo('Patrón de repetición').get(nombre) ?? 0;
   const patrones = [patron('5 cifras distintas'), patron('una pareja'), patron('dos parejas'),
     ['un trío', 'trío y pareja', 'cuarteto', 'quinteto'].reduce((s, n) => s + patron(n), 0)];
   const contrastes = [
     ...historico.posicion.map((obs, i) => [`Cifra en la posición ${i + 1}`, jiCuadrado(obs, uniforme)]),
-    ['Cantidad de cifras pares', jiCuadrado(reparto('Cifras pares'), binomial)],
-    ['Cantidad de cifras altas', jiCuadrado(reparto('Cifras altas (5-9)'), binomial)],
+    ['Cantidad de cifras pares', binomialValido('Cifras pares')],
+    ['Cantidad de cifras altas', binomialValido('Cifras altas (5-9)')],
     ['Patrón de repetición', jiCuadrado(patrones, [0.3024, 0.504, 0.108, 0.0856])],
   ];
   const ajustados = holm(contrastes.map(([, r]) => r.p));

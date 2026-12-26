@@ -56,7 +56,7 @@ function pintarConclusion() {
         porcentaje(reparto['poco habitual']), porcentaje(reparto['extremadamente poco habitual'])],
     ]) +
     `<p>${entero(repetidos)} premios corresponden a números que han salido más de una vez.</p>` +
-    `<p>El índice se calcula con los premios desde ${UNIFORME_DESDE}, así que la media de ese grupo no sirve como prueba: se está puntuando con sus propios datos. Los anteriores salieron de bombos más pequeños. Ninguna de estas cifras cambia la probabilidad de un número.</p>`);
+    `<p>El índice se calcula con los premios desde ${UNIFORME_DESDE}, así que la media de ese grupo no sirve como prueba: se está puntuando con sus propios datos. ${NOTA_ANTERIORES} Ninguna de estas cifras cambia la probabilidad de un número.</p>`);
 }
 
 // Cada columna: título, valor por el que se ordena, celda y sentido inicial (1 ascendente).

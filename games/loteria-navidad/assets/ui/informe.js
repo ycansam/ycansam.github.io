@@ -36,7 +36,11 @@ function apartadoHistorico(numero, perfil, h, veces, ultimoAnio) {
     const observado = h.rasgos[i].get(valor) ?? 0;
     return [nombre, valor, observado, porcentaje(observado / h.n), porcentaje(UNIVERSO.rasgos[i].get(valor) / TOTAL_NUMEROS)];
   });
-  return `<p><b>${numero}</b>: ${historia}</p>` +
+  const finales = TERMINACIONES.filter(([, t]) => numero.endsWith(t));
+  const extracciones = TERMINACIONES.length
+    ? `<p>Extracciones de 4 cifras con su terminación: ${finales.length ? finales.map(([a, t]) => `${a} (${t})`).join(', ') : 'ninguna registrada'}.</p>`
+    : '';
+  return `<p><b>${numero}</b>: ${historia}</p>` + extracciones +
     tabla(['Rasgo', 'Valor', `Premios con él desde ${UNIFORME_DESDE}`, 'Observado', 'Teórico'], filas);
 }
 

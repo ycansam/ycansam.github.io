@@ -1,6 +1,6 @@
 // Sorteos añadidos por el usuario; funciona también sin localStorage.
 const almacenSorteos = (() => {
-  const CLAVE = 'loteria.sorteos';
+  const CLAVE = CLAVE_SORTEOS;
   const leer = () => {
     try { return JSON.parse(localStorage.getItem(CLAVE)) ?? []; } catch { return []; }
   };

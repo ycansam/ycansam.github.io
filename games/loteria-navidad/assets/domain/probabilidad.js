@@ -1,8 +1,5 @@
 const enVariosSorteos = (p, sorteos) => -Math.expm1(sorteos * Math.log1p(-p));
 
-// 13 premios directos sin reemplazo + aproximaciones (circulares) de los 3 primeros.
-const probAlgunPremio = (M) => 1 - ((M - 4) * (M - 5) * (M - 13)) / (M * (M - 1) * (M - 2));
-
 // Parejas de premios de sorteos distintos que coinciden por azar.
 function repetidosEsperados(premios, M) {
   const porAnio = new Map();
