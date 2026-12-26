@@ -175,7 +175,7 @@ img { max-width: 100%; display: block; }
   min-height: 340px;
   display: flex;
   align-items: flex-end;
-  background: url('https://media.licdn.com/dms/image/v2/C4D16AQFh8FDrBw0HGA/profile-displaybackgroundimage-shrink_350_1400/profile-displaybackgroundimage-shrink_350_1400/0/1621595273441?e=1773273600&v=beta&t=GASp_MpfexTfMggFsfpwBabV4Zj7qAl9IiQ79qLOgS8')
+  background: url('../assets/banner.jpg')
     center / cover no-repeat,
     linear-gradient(135deg, #1a3a5c 0%, #0d1b2a 40%, var(--sp-bg) 100%);
   overflow: hidden;
