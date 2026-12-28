@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Números sin salir · Lotería de Navidad</title>
+  <link rel="stylesheet" href="assets/ui/app.css">
+  <meta name="author" content="Yeray Candel Sampedro">
+  <meta name="copyright" content="© 2026 Yeray Candel Sampedro. Todos los derechos reservados.">
+</head>
+<body>
+  <h1>Lo que todavía no ha salido</h1>
+  <nav class="menu"><a href="index.html">Analizar un número</a> <a href="historico.html">Histórico analizado</a> <a href="explicacion.html">Cómo se calcula</a> <a href="simulador.html">Simulador</a> <a href="pendientes.html">Sin salir</a></nav>
+  <p class="aviso">Cada sorteo empieza de cero: un número o una cifra que no ha salido tiene la misma probabilidad que los demás. Esta página ordena por lo que falta por salir y comprueba si eso ha servido.</p>
+  <div class="formulario">
+    <label>Últimos sorteos <select id="ventana"><option>10</option><option>15</option><option>19</option><option>20</option><option selected>30</option><option value="Infinity">Todos</option></select></label>
+  </div>
+  <p id="base"></p>
+  <main id="resultado"></main>
+  <script src="assets/config/navidad.js"></script>
+  <script src="assets/datos/historico.js"></script>
+  <script src="assets/datos/simulacion.js"></script>
+  <script src="assets/storage/sorteos-propios.js"></script>
+  <script src="assets/domain/pendientes.js"></script>
+  <script src="assets/ui/formato.js"></script>
+  <script src="assets/ui/pendientes.js"></script>
+  <footer><p>© 2026 Yeray Candel Sampedro · Página no oficial, sin relación con Loterías y Apuestas del Estado · <a href="aviso-legal.html">Aviso legal</a></p></footer>
+</body>
+</html>
