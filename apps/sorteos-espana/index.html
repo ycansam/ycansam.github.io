@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteos de España</title>
+<meta name="claude:search" content="Comparador en español de sorteos de lotería de España: SELAE, ONCE y Cruz Roja. Tabla filtrable y ordenable con precio, premio máximo, probabilidad y pérdida media, calculadora de pérdida y guía de cómo jugar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Cabecera con próximo gran sorteo, tabla a ancho completo, notas en columnas */
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17202e;--muted:#566275;--line:#d8dee8;--accent:#b3172d;--gold:#8a6100;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10151e;--card:#18202c;--ink:#e8ecf3;--muted:#a3adbd;--line:#2c3646;--accent:#ff6b7d;--gold:#f0bd4f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10151e;--card:#18202c;--ink:#e8ecf3;--muted:#a3adbd;--line:#2c3646;--accent:#ff6b7d;--gold:#f0bd4f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body)}
+main{max-width:1280px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:24px}h3{font-size:18px;margin-bottom:6px}
+p{margin:6px 0;max-width:70ch}a{color:var(--accent)}
+.muted{color:var(--muted);font-size:15px}
+.controls{display:flex;flex-wrap:wrap;gap:12px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--muted);gap:4px}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:170px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--muted)}
+td.name{font-weight:600}
+.loss{color:var(--accent);font-weight:600}.prize{color:var(--gold);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+ul{margin:0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p><a href="../">← Apps</a></p>
+<h1>Sorteos de España</h1>
+<p>Cuánto cuesta, cuánto se gana, con qué probabilidad y cuánto se pierde de media. Datos a 28 de diciembre de 2026.</p>
+<p><strong id="next"></strong></p>
+</header>
+
+<div class="controls">
+<label for="q">Buscar<input id="q" type="search" placeholder="Navidad, ONCE…"></label>
+<label for="type">Frecuencia<select id="type"><option value="">Todas</option><option value="a">Anuales</option><option value="s">Semanales</option><option value="d">Diarios</option></select></label>
+<label for="org">Organiza<select id="org"><option value="">Todos</option><option>SELAE</option><option>ONCE</option><option>Cruz Roja</option></select></label>
+<label for="sort">Ordenar por<select id="sort"><option value="loss">Menos pérdida</option><option value="odds">Más probabilidad del premio máximo</option><option value="prize">Mayor premio</option><option value="price">Más barato</option></select></label>
+<label for="bet">Si juego (euros)<input id="bet" type="number" min="1" step="1" value="20"></label>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>Sorteo</th><th>Cuándo</th><th>Precio</th><th>Premio máximo</th><th>1 entre</th><th>En %</th><th id="lossHead">Pierdes de media</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p class="muted">* Sin confirmar en fuente oficial. † Calculado o deducido a partir de la emisión y los premios. La pérdida es la media de todos los jugadores a largo plazo: con un boleto concreto, lo normal es perderlo entero. En los juegos con bote, el premio cambia en cada sorteo; para ordenar por premio se usa solo una referencia aproximada.</p>
+
+<section>
+<h2>Cómo se juega</h2>
+<div class="grid">
+<div class="box"><h3>Lotería Nacional, Navidad y Niño</h3><p>Compras un décimo con un número de 5 cifras. Ganas por el número completo, por parte de las cifras o por el reintegro. El Niño tiene tres reintegros; Navidad, uno.</p></div>
+<div class="box"><h3>Cupones de la ONCE</h3><p>Un número de 5 cifras y una serie. El premio máximo exige acertar ambos. Hay premios por parte de las cifras y reintegro.</p></div>
+<div class="box"><h3>Primitiva y Bonoloto</h3><p>6 números del 1 al 49.*</p></div>
+<div class="box"><h3>Euromillones y Eurojackpot</h3><p>Euromillones: 5 números del 1 al 50 y 2 estrellas del 1 al 12. Eurojackpot: 5 del 1 al 50 y 2 soles del 1 al 12.*</p></div>
+<div class="box"><h3>El Gordo y EuroDreams</h3><p>El Gordo: 5 números del 1 al 54 y un número clave del 0 al 9. EuroDreams: 6 del 1 al 40 y un sueño del 1 al 5.*</p></div>
+<div class="box"><h3>Lototurf</h3><p>6 números del 1 al 31 y un caballo del 1 al 12.*</p></div>
+<div class="box"><h3>Triplex</h3><p>Eliges 3 cifras. En orden 150 €, en otro orden 10 €, las 2 primeras o últimas 2 €, solo la primera o la última 0,50 €.</p></div>
+<div class="box"><h3>Super Once y Mi Día</h3><p>Super Once: de 5 a 11 números del 1 al 85, se sacan 20. Mi Día: eliges una fecha y se le asigna un número de la suerte.</p></div>
+</div>
+</section>
+
+<section class="grid">
+<div class="box"><h3>Impuestos</h3><p>Los primeros 40.000 € de cada premio están exentos. El exceso tributa al 20 %. El Gordo de Navidad queda en 328.000 € por décimo y el primero de El Niño en 168.000 €.</p></div>
+<div class="box"><h3>Antes de comprar</h3><p>Buena parte de los datos viene de webs no oficiales. Confírmalos en <a href="https://www.loteriasyapuestas.es">Loterías y Apuestas del Estado</a> o <a href="https://www.juegosonce.es">JuegosONCE</a>. Solo mayores de 18 años.</p></div>
+</section>
+<footer class="muted">© 2026 Yeray Candel Sampedro · Página no oficial, sin relación con Loterías y Apuestas del Estado, la ONCE ni Cruz Roja.</footer>
+</main>
+
+<script>
+// [nombre, organiza, frecuencia, cuándo, precio, precio€, premio, premio€ de referencia, 1 entre, marca odds, % pérdida, marca pérdida]
+const DATA=[
+["Navidad","SELAE","a","22 de diciembre","20 €",20,"400.000 €",4e5,1e5,"",30,""],
+["El Niño","SELAE","a","6 de enero","20 €",20,"200.000 €",2e5,1e5,"",30,""],
+["Lotería Nacional extraordinarios","SELAE","a","Varios al año","15 €",15,"Según sorteo",null,1e5,"",30,"*"],
+["Lotería Nacional sábado","SELAE","s","Sábados","6 €",6,"60.000 €",6e4,1e5,"",30,"*"],
+["Lotería Nacional jueves","SELAE","s","Jueves","3 €",3,"30.000 €",3e4,1e5,"",30,"*"],
+["La Primitiva","SELAE","s","Lun, jue y sáb","1 €",1,"Bote",2e7,139838160,"",45,""],
+["El Gordo de la Primitiva","SELAE","s","Domingos","1,50 €",1.5,"Bote",1e7,31625100,"",45,""],
+["Bonoloto","SELAE","d","Diario","0,50 € (mín. 1 €)",.5,"Bote",1e6,13983816,"",45,""],
+["La Quiniela","SELAE","s","Según liga","0,75 € (mín. 1,50 €)",.75,"Bote",1e6,null,"",45,""],
+["Quinigol","SELAE","s","Según liga","1 €",1,"Bote",2e5,16777216,"",45,""],
+["Lototurf","SELAE","s","Domingos *","1 €",1,"Bote (mín. 1 M€)",1e6,8835372,"",45,""],
+["Quíntuple Plus","SELAE","s","Domingos *","1 €",1,"Bote",1e5,2737152,"",45,""],
+["EuroDreams","SELAE","s","Lun y jue","2,50 €",2.5,"20.000 €/mes, 30 años",72e5,19191900,"",48,"*"],
+["Euromillones","SELAE","s","Mar y vie","2,50 €",2.5,"Bote",1e8,139838160,"",50,""],
+["Eurojackpot","ONCE","s","Vie (y mar *)","Sin dato",null,"Hasta 120 M€",12e7,139838160,"",50,"*"],
+["Cupón Diario","ONCE","d","Lunes a jueves","2 €",2,"500.000 €",5e5,5e6,"",51,""],
+["Sueldazo","ONCE","s","Fin de semana","2 € †",2,"5.000 €/mes 20 años + 300.000 €",15e5,5.5e6,"",54,""],
+["Extra Día del Padre","ONCE","a","19 de marzo","5 €",5,"17 M€",17e6,1e7,"†",null,""],
+["Extra de Verano","ONCE","a","15 de agosto","6 €",6,"15 M€",15e6,12e6,"",null,""],
+["11 del 11","ONCE","a","11 de noviembre","6 €",6,"11 M€",11e6,12e6,"",null,""],
+["Cuponazo","ONCE","s","Viernes","3 €",3,"6 M€",6e6,13.5e6,"",null,""],
+["Super Once (11 números)","ONCE","d","5 al día","1 €",1,"1 M€",1e6,127025482,"†",null,""],
+["Mi Día","ONCE","d","Diario","1 €",1,"3.000 €",3e3,36525,"†",null,""],
+["Triplex","ONCE","d","Varios al día","0,50 €",.5,"150 €",150,1000,"",null,""],
+["Extra Día de la Madre","ONCE","a","Mayo","Sin dato",null,"Sin dato",null,null,"",null,""],
+["Sorteo de Oro","Cruz Roja","a","Julio","6 €",6,"3 M€",3e6,null,"",null,""]
+];
+const $=id=>document.getElementById(id);
+const num=(n,d=2)=>n.toLocaleString("es-ES",{maximumFractionDigits:d});
+const KEYS={loss:r=>[r[10],-r[7]],odds:r=>[r[8]],prize:r=>[r[7]==null?null:-r[7]],price:r=>[r[5]]};
+function compare(a,b){for(let i=0;i<a.length;i++){const x=a[i]??Infinity,y=b[i]??Infinity;if(x!==y)return x<y?-1:1}return 0}
+function render(){
+  const q=$("q").value.trim().toLowerCase(),type=$("type").value,org=$("org").value,key=KEYS[$("sort").value];
+  const bet=Math.max(0,Number($("bet").value)||0);
+  $("lossHead").textContent="Pierdes de media con "+num(bet)+" €";
+  const list=DATA.filter(r=>(r[0]+" "+r[1]).toLowerCase().includes(q)&&(!type||r[2]===type)&&(!org||r[1]===org)).sort((a,b)=>compare(key(a),key(b)));
+  $("rows").replaceChildren(...list.map(r=>{
+    const tr=document.createElement("tr");
+    const cells=[
+      [r[1]==="SELAE"?r[0]:r[1]+" · "+r[0],"name"],[r[3]],[r[4]],[r[6],"prize"],
+      [r[8]?num(r[8],0)+" "+r[9]:"Sin dato"],
+      [r[8]?(100/r[8]).toLocaleString("es-ES",{maximumSignificantDigits:2})+" %":"Sin dato"],
+      [r[10]==null?"Sin dato":num(bet*r[10]/100)+" € ("+r[10]+" %) "+r[11],"loss"]];
+    for(const [text,cls] of cells){const td=document.createElement("td");td.textContent=text;if(cls)td.className=cls;tr.append(td)}
+    return tr;
+  }));
+  if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Ningún sorteo coincide. Borra la búsqueda o cambia los filtros.";tr.append(td);$("rows").append(tr)}
+}
+const days=Math.ceil((new Date(2027,0,6)-new Date())/864e5);
+$("next").textContent=days>0?"Próximo gran sorteo: El Niño, 6 de enero de 2027 (faltan "+days+" días).":days===0?"Hoy se sortea El Niño.":"";
+for(const id of ["q","type","org","sort","bet"])$(id).addEventListener("input",render);
+const hot=window.claude?.hot, IDS=["q","type","org","sort","bet"];
+hot?.snapshot(()=>Object.fromEntries(IDS.map(id=>[id,$(id).value])));
+function start(saved){for(const id of IDS)if(saved&&id in saved)$(id).value=saved[id];render()}
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
