@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Análisis de números · Lotería del Niño</title>
+  <link rel="stylesheet" href="assets/ui/app.css">
+  <meta name="author" content="Yeray Candel Sampedro">
+  <meta name="copyright" content="© 2026 Yeray Candel Sampedro. Todos los derechos reservados.">
+</head>
+<body>
+  <h1>Análisis de un número de la Lotería del Niño</h1>
+  <nav class="menu"><a href="index.html">Analizar un número</a> <a href="historico.html">Histórico analizado</a> <a href="explicacion.html">Cómo se calcula</a> <a href="simulador.html">Simulador</a></nav>
+  <p class="aviso">Todos los números tienen la misma probabilidad en cada sorteo. Este informe describe el número; no predice.</p>
+  <div class="formulario">
+    <label>Número <input class="formulario__campo" id="numero" inputmode="numeric" maxlength="5"></label>
+    <label>Sorteos que vas a jugarlo <input class="formulario__campo" id="sorteos" type="number" min="1" value="1"></label>
+  </div>
+  <p id="base"></p>
+  <p id="error" hidden>Escribe exactamente 5 cifras.</p>
+  <main id="resultado"></main>
+  <details>
+    <summary>Comparar varios números</summary>
+    <div class="formulario"><label>Números separados por espacios <input id="varios"></label></div>
+    <div id="comparativa"></div>
+  </details>
+  <details>
+    <summary>Añadir sorteos nuevos</summary>
+    <div class="formulario">
+      <label>Año <input id="anio" type="number"></label>
+      <label>Premio <select id="categoria"><option>1º</option><option>2º</option><option>3º</option></select></label>
+      <label>Números <textarea id="nuevos" rows="2"></textarea></label>
+      <button id="anadir" type="button">Añadir</button>
+      <button id="borrar" type="button">Borrar los añadidos</button>
+    </div>
+    <p id="aviso-alta"></p>
+  </details>
+  <p>Datos de partida: 1º desde 1908, 2º desde 2008 y 3º desde 2014, hasta 2026. La estadística usa desde 1985.</p>
+  <script src="assets/config/nino.js"></script>
+  <script src="assets/datos/nino.js"></script>
+  <script src="assets/storage/sorteos-propios.js"></script>
+  <script src="assets/domain/probabilidad.js"></script>
+  <script src="assets/domain/perfil.js"></script>
+  <script src="assets/domain/estadistica.js"></script>
+  <script src="assets/domain/universo.js"></script>
+  <script src="assets/domain/frecuencias.js"></script>
+  <script src="assets/domain/indice.js"></script>
+  <script src="assets/domain/analisis.js"></script>
+  <script src="assets/domain/terminaciones.js"></script>
+  <script src="assets/ui/formato.js"></script>
+  <script src="assets/ui/etiquetas.js"></script>
+  <script src="assets/ui/informe.js"></script>
+  <script src="assets/ui/nino/apartados.js"></script>
+  <script src="assets/ui/app.js"></script>
+  <script src="assets/ui/nino/comparar.js"></script>
+  <footer><p>© 2026 Yeray Candel Sampedro · Página no oficial, sin relación con Loterías y Apuestas del Estado · <a href="aviso-legal.html">Aviso legal</a></p></footer>
+</body>
+</html>

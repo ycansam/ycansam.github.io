@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo se calcula · Lotería de Navidad</title>
+  <link rel="stylesheet" href="assets/ui/app.css">
+  <meta name="author" content="Yeray Candel Sampedro">
+  <meta name="copyright" content="© 2026 Yeray Candel Sampedro. Todos los derechos reservados.">
+</head>
+<body>
+  <h1>Cómo se calcula</h1>
+  <nav class="menu"><a href="index.html">Analizar un número</a> <a href="historico.html">Histórico analizado</a> <a href="explicacion.html">Cómo se calcula</a> <a href="simulador.html">Simulador</a></nav>
+  <p class="aviso">Solo la sección 1 dice la probabilidad de que te toque. El resto describe el número y el histórico, y no cambia esa probabilidad.</p>
+
+  <h2>1. Probabilidad real</h2>
+  <p>En el bombo hay M = 100.000 números. Si un premio tiene k números:</p>
+  <p class="formula">p = k / M</p>
+  <p>El Gordo: 1 / 100.000. Los ocho quintos: 8 / 100.000 = 1 entre 12.500.</p>
+  <p>Para <b>al menos un premio</b> entre los 13 directos (1º, 2º, 3º, dos 4º y ocho 5º) y las 6 aproximaciones no se puede sumar 19 / M, porque algunos coinciden. Se calcula la probabilidad de no tener ninguno y se resta de 1:</p>
+  <p class="formula">P = 1 − (M−4)(M−5)(M−13) / [ M (M−1) (M−2) ] = 0,01899922 %</p>
+  <p>Los tres primeros premios deben evitar tu número y sus dos vecinos; los otros diez, solo tu número. Se supone que 00000 y 99999 son vecinos (no comprobado en la norma oficial).</p>
+  <p>Jugando N sorteos:</p>
+  <p class="formula">P<sub>N</sub> = 1 − (1 − P)<sup>N</sup></p>
+  <p>Con N = 10 es 0,19 %. Cada décimo de 20 € devuelve de media 14 € (70 %), antes de impuestos.</p>
+
+  <h2>2. Estructura del número</h2>
+  <p>Se revisan los 100.000 números uno a uno. A cada uno se le asigna una clase C formada por: patrón de repetición, cifras iguales seguidas, simetría, escalera ascendente y escalera descendente.</p>
+  <p class="formula">P(C) = N(C) / M</p>
+  <p>N(C) es cuántos números tienen esa misma clase. La rareza T es la proporción de números que están en una clase igual de pequeña o más:</p>
+  <p class="formula">T = #{ y : N(C<sub>y</sub>) ≤ N(C<sub>x</sub>) } / M</p>
+  <p>T &gt; 5 %: habitual. Entre 1 % y 5 %: poco habitual. 1 % o menos: extremadamente poco habitual. Estos cortes son una convención.</p>
+
+  <h2>3. Puntuación de 0 a 100</h2>
+  <p class="formula">Puntuación = 0,4 · A + 0,4 · H + 0,2 · Pa</p>
+  <p>A, H y Pa son percentiles: qué parte de los 100.000 números queda por debajo, contando los empates como la mitad. Usan los premios desde 2011.</p>
+  <h3>A · Matemático (40 %)</h3>
+  <p>Percentil de N(C). Cuantos más números comparten la estructura, más alto.</p>
+  <h3>H · Histórico (40 %)</h3>
+  <p class="formula">S<sub>H</sub> = Σ<sub>i=1..5</sub> ln [ (n<sub>i,c</sub> + 1) / (n + 10) / 0,1 ]</p>
+  <p>n<sub>i,c</sub>: veces que la cifra c ha salido en la posición i. n: premios analizados. El +1 y el +10 evitan el logaritmo de cero.</p>
+  <h3>Pa · Patrones (20 %)</h3>
+  <p class="formula">S<sub>Pa</sub> = Σ ln [ q<sub>ab</sub> / (q<sub>a·</sub> · q<sub>·b</sub>) ], con q<sub>ab</sub> = (n<sub>ab</sub> + 1) / (4n + 100)</p>
+  <p>Se suma sobre las cuatro parejas seguidas del número. Mide si dos cifras aparecen juntas más o menos de lo que cabría esperar por separado.</p>
+  <h3>Ejemplo: 15640 con los datos de partida</h3>
+  <p class="formula">0,4 · 62,6 + 0,4 · 25 + 0,2 · 18,6 = 38,8</p>
+  <p>Los pesos 40/40/20 son una elección: con otros pesos saldría otra puntuación.</p>
+
+  <h2>4. Frecuencias e intervalos</h2>
+  <p>Cada frecuencia por posición lleva un intervalo de Wilson al 95 % (z = 1,96; f = frecuencia observada):</p>
+  <p class="formula">[ f + z²/2n ± z √( f(1−f)/n + z²/4n² ) ] / (1 + z²/n)</p>
+
+  <h2>5. ¿Hay desviaciones reales?</h2>
+  <p>Se compara lo observado (O) con lo esperado si el sorteo es justo (E):</p>
+  <p class="formula">χ² = Σ (O − E)² / E</p>
+  <p>Son ocho contrastes: las cinco posiciones, cifras pares, cifras altas y patrón de repetición. El valor p es la probabilidad de una diferencia así o mayor por puro azar.</p>
+  <p>Al hacer ocho pruebas es fácil que una parezca rara por casualidad. La corrección de Holm ordena los p y multiplica el menor por 8, el siguiente por 7, y así, sin que ningún valor baje respecto al anterior. Solo por debajo de 0,05 se marca como significativa.</p>
+  <p>El tamaño del efecto es <b>w = √(χ²/n)</b>. Con 195 premios solo se detectarían desviaciones grandes.</p>
+
+  <h2>6. Números repetidos</h2>
+  <p>Coincidencias esperadas por azar entre premios de sorteos distintos, con k<sub>s</sub> premios en el sorteo s:</p>
+  <p class="formula">E = Σ<sub>s&lt;t</sub> k<sub>s</sub> · k<sub>t</sub> / M</p>
+  <p>Desde 2011: 0,18 esperadas y 0 observadas.</p>
+
+  <h2>Lo que no se puede calcular</h2>
+  <p>Qué número va a salir. Cada sorteo es independiente: un número que ya salió, uno que nunca salió, uno "raro" y uno "habitual" tienen la misma probabilidad.</p>
+  <footer><p>© 2026 Yeray Candel Sampedro · Página no oficial, sin relación con Loterías y Apuestas del Estado · <a href="aviso-legal.html">Aviso legal</a></p></footer>
+</body>
+</html>
